@@ -282,7 +282,7 @@ CREATE OR ALTER PROCEDURE P_cadastroFuncionario
     @uf CHAR(2),
     @cidade VARCHAR(50),
     @logradouro VARCHAR(100),
-    @cep CHAR(9),
+    @cep CHAR(8),
     @bairro VARCHAR(100),
     @nome VARCHAR(50),
     @cpf CHAR(11),

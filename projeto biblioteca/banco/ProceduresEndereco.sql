@@ -32,7 +32,7 @@ GO
 CREATE OR ALTER  PROCEDURE P_atualizarEndereco
     @id_usuario       INT,
     @logradouro       VARCHAR(100),
-    @cep              CHAR(9),
+    @cep              CHAR(8),
     @bairro           VARCHAR(100),
     @cidadeCliente    VARCHAR(100)
 AS
@@ -136,7 +136,7 @@ GO
 -- ============================================================
 
 CREATE OR ALTER  PROCEDURE P_verificarCep
-    @cep CHAR(9)
+    @cep CHAR(8)
 AS
 BEGIN
     SET NOCOUNT ON;

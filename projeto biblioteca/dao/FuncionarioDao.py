@@ -1,5 +1,6 @@
 from conexao.Conexao import conexao
 from classes.Funcionario import Funcionario
+from dao.viaCep import resolver_endereco
 
 class FuncionarioDAO:
 
@@ -351,6 +352,11 @@ class FuncionarioDAO:
 
     @staticmethod
     def cadastroFuncionario(funcionario, telefone, endereco):
+        endereco = resolver_endereco(endereco)
+        if endereco is None:
+            print("CEP nao encontrado ou invalido")
+            return None
+
         cargo            = funcionario.getCargo()
         salario          = funcionario.getSalario()
         nome             = funcionario.getNome_usuario()

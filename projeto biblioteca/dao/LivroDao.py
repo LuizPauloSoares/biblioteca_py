@@ -12,7 +12,6 @@ class LivroDAO:
             cursor.execute(sql)
             linhas_brutas = cursor.fetchall()
 
-            lista = []
             for linha in linhas_brutas:
                 id      = linha[0]
                 titulo  = linha[1]
@@ -21,9 +20,8 @@ class LivroDAO:
                 editora = linha[4]
                 genero  = linha[5]
                 qnt     = linha[6]
-                linhas = (f"id: {id} - titulo: {titulo} - autor: {autor} - ano: {ano} - editora: {editora} - genero: {genero} - quantidade: {qnt} \n ")
-                lista.append(linhas)    
-            return lista
+                print(f"id: {id} - titulo: {titulo} - autor: {autor} - ano: {ano} - editora: {editora} - genero: {genero} - quantidade: {qnt}")
+            return linhas_brutas
         except Exception as e:
             print(f"Erro ao processar o SELECT: {e}")
             return []
@@ -41,12 +39,12 @@ class LivroDAO:
             conn = conexao.get_connection()
             cursor = conn.cursor()
             cursor.execute(sql, valores)
-            resposta = cursor.fetchone()
+            linhas = cursor.fetchall()
 
-            if resposta is None:
-
+            if not linhas:
                 return None
-            else:
+
+            for resposta in linhas:
                 id      = resposta[0]
                 titulo  = resposta[1]
                 autor   = resposta[2]
@@ -55,7 +53,7 @@ class LivroDAO:
                 genero  = resposta[5]
                 qnt     = resposta[6]
                 print(f"id: {id} - titulo: {titulo} - autor: {autor} - ano: {ano} - editora: {editora} - genero: {genero} - quantidade: {qnt}")
-                return resposta
+            return linhas
 
         except Exception as e:
             print(f"Erro ao processar o Select: {e}")
@@ -214,9 +212,11 @@ class LivroDAO:
             cursor.execute(sql, valores)
             conn.commit()
             print("livro atualizado com sucesso")
+            return "livro atualizado com sucesso"
 
         except Exception as e:
             print(f"Erro ao processar a atualizacao: {e}")
+            return None
 
         finally:
             if 'conn' in locals():

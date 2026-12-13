@@ -20,7 +20,7 @@ CREATE TABLE tbl_cidade(
 CREATE TABLE tbl_endereco(
 	id_endereco INT IDENTITY PRIMARY KEY,
 	logradouro VARCHAR(100)NOT NULL,
-	cep CHAR(9)NOT NULL,
+	cep CHAR(8) NOT NULL,
 	bairro VARCHAR (100)NOT NULL,
 	status_endereco VARCHAR (50)NOT NULL,
 	id_cidadeFK INT NOT NULL,

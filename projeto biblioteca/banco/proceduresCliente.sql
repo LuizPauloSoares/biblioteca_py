@@ -8,7 +8,7 @@ CREATE OR ALTER PROCEDURE P_cadastroCliente
     @uf CHAR(2),
     @cidade VARCHAR(50),
     @logradouro VARCHAR(100),
-    @cep CHAR(9),
+    @cep CHAR(8),
     @bairro VARCHAR(100),
     @nome VARCHAR(50),
     @cpf CHAR(11),
@@ -358,12 +358,7 @@ ON tbl_cliente
 AFTER DELETE 
 AS 
 BEGIN
-    SET NOCOUNT ON;
-
-    BEGIN TRAN
-    BEGIN TRY
-
-        
+    SET NOCOUNT ON; 
         DECLARE @id_usuario INT
         DECLARE @id_endereco INT
 
@@ -380,13 +375,6 @@ BEGIN
         UPDATE tbl_endereco 
         SET status_endereco = 'INATIVO'
         WHERE id_endereco = @id_endereco
-
-        COMMIT
-    END TRY
-    BEGIN CATCH
-        ROLLBACK;
-        THROW;
-    END CATCH
 END
 GO
 

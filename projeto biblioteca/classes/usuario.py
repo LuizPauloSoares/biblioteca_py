@@ -5,13 +5,13 @@ from abc import ABC, abstractmethod
 
 class Usuario(ABC):
     def __init__(self, nome_usuario, cpf, email, senha, data_nascimento, numero_residencia, complemento):
-        self.__nome_usuario = nome_usuario 
-        self.__cpf = cpf
-        self.__email = email
-        self.__senha = senha
-        self.__data_nascimento = data_nascimento 
-        self.__numero_residencia = numero_residencia
-        self.__complemento = complemento
+        self.setNome_usuario(nome_usuario)
+        self.setCpf(cpf)
+        self.setEmail(email)
+        self.setSenha(senha)
+        self.setData_nascimento(data_nascimento)
+        self.setNumero_residencia(numero_residencia)
+        self.setComplemento(complemento)
 
     def getNome_usuario(self):
         return self.__nome_usuario 
@@ -35,17 +35,20 @@ class Usuario(ABC):
         return self.__complemento
 
     def setNome_usuario(self, nome_usuario):
-        if not nome_usuario.replace(" ","").isalpha():
+        nome_limpo = str(nome_usuario).strip()
+        if not nome_limpo or not nome_limpo.replace(" ", "").isalpha():
             raise ValueError("nome de usuario invalido")
-        self.__nome_usuario = nome_usuario 
+        self.__nome_usuario = nome_limpo
 
     def setCpf(self, cpf):
-        if len(cpf) != 11 or not cpf.isdigit():
+        cpf_limpo = str(cpf).replace(".", "").replace("-", "").strip()
+        if len(cpf_limpo) != 11 or not cpf_limpo.isdigit():
             raise ValueError("CPF inválido")
-        self.__cpf = cpf
+        self.__cpf = cpf_limpo
 
     def setEmail(self, email):
-        if ("@" not in email) or  (".com" not in email) or (email.index("@") >email.index(".")):
+        email = str(email).strip()
+        if ("@" not in email) or ("." not in email.split("@", 1)[1]):
             raise ValueError("email  inválido")
         lista_provedores = ["gmail","hotmail","outlook","yahoo","icloud"]
         tem_provedor = any( i in email for i in lista_provedores)
@@ -80,13 +83,15 @@ class Usuario(ABC):
             self.__data_nascimento = data_nascimento 
 
     def setNumero_residencia(self, numero_residencia):
+        numero_residencia = str(numero_residencia).strip()
         tem_pontuacao = any(char in string.punctuation for char in numero_residencia)
-        if tem_pontuacao:
+        if not numero_residencia or tem_pontuacao:
             raise ValueError("numero da residencia invalido")
         else:
             self.__numero_residencia = numero_residencia
 
     def setComplemento(self, complemento):
+        complemento = "" if complemento is None else str(complemento).strip()
         tem_pontuacao = any(char in string.punctuation for char in complemento)
         if tem_pontuacao:
             raise ValueError(" complemento invalido")

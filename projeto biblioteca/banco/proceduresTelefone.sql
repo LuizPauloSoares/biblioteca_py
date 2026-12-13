@@ -228,7 +228,7 @@ GO
 EXEC P_pesquisaNumeroNome @nome = 'João';
 GO
 
-EXEC P_pesquisaTelefoneTipo @tipo = 'CELULAR';
+EXEC P_pesquisaTelefoneTipo @tipo = 'celular';
 GO
 
 EXEC P_pesquisaTelefonestatus @status_telefone = 'ATIVO';
@@ -237,7 +237,7 @@ GO
 EXEC P_atualizarTelefone 
     @id_telefone = 1,
     @telefone    = '11887788888',
-    @tipo        = 'CELULAR';
+    @tipo        = 'celular';
 GO
 
 EXEC P_atualizarStatusTelefone 

@@ -4,12 +4,12 @@ from datetime import datetime
 
 class Livro:
     def __init__(self, autor, titulo, ano_lancamento, editora, genero, qnt_livro):
-        self.__autor          = autor
-        self.__titulo         = titulo
-        self.__ano_lancamento = ano_lancamento
-        self.__editora        = editora  
-        self.__genero         = genero    
-        self.__qnt_livro      = qnt_livro
+        self.setAutor(autor)
+        self.setTitulo (titulo)
+        self.setAno_lancamento ( ano_lancamento)
+        self.setEditora (editora  )
+        self.setGenero (genero    )
+        self.setQnt_livro (qnt_livro)
 
     # geters
     def getAutor(self):
@@ -32,10 +32,12 @@ class Livro:
 
     # seters
     def setAutor(self, autor):
-        tem_pontuacao = any(char in string.punctuation for char in autor)
+        autor = str(autor).strip()
+        pontuacao = ["@", "#", "$", "%"]
+        tem_pontuacao = any(char in pontuacao for char in autor)
         tem_numero = any(i in string.digits  for i in autor)
-        if tem_numero or tem_pontuacao:
-            raise ValueError ("nome de altor invalido")
+        if not autor or tem_numero or tem_pontuacao:
+            raise ValueError ("nome de autor invalido")
         else:
             self.__autor = autor
         
@@ -47,13 +49,15 @@ class Livro:
         self.__titulo = titulo
 
     def setAno_lancamento(self, ano_lancamento):
+        try:
+            ano = int(ano_lancamento)
+        except (TypeError, ValueError):
+            raise ValueError("ano de lançamento invalido")
         ano_atual = datetime.now().year
-        if not ano_lancamento.isdigit():
-            raise ValueError ("ano de lançamento invalido")
-        elif len(ano_lancamento) != 4 or int(ano_lancamento) > ano_atual:
+        if (ano > 9999 or ano < -3000) or (ano > ano_atual):
             raise ValueError ("ano de lançamento invalido")
         else:
-            self.__ano_lancamento = ano_lancamento
+            self.__ano_lancamento = ano
 
     def setEditora(self, editora): 
         tem_pontuacao = any(char in string.punctuation for char in editora)   
@@ -69,8 +73,6 @@ class Livro:
         self.__genero = genero
 
     def setQnt_livro(self, qnt_livro):
-        if not qnt_livro.isdigit():
-            raise ValueError("tipo de dado invalido")
         if int(qnt_livro) <= 0:
             raise ValueError("quantidade invalida")
         self.__qnt_livro = qnt_livro

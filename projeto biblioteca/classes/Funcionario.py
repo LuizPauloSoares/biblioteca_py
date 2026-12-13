@@ -1,10 +1,10 @@
 from classes.usuario import Usuario 
 
 class Funcionario(Usuario):
-    def __init__(self, nome_usuario, cpf, email, senha, data_nascimento, numero_residencia, complemento,salario,cargo):
+    def __init__(self, nome_usuario, cpf, email, senha, data_nascimento, numero_residencia, complemento, salario, cargo):
         super().__init__(nome_usuario, cpf, email, senha, data_nascimento, numero_residencia, complemento)
-        self.__salario = salario
-        self.__cargo = cargo
+        self.setSalario(salario)
+        self.setCargo(cargo)
 
     def getSalario(self):
         return self.__salario
@@ -23,8 +23,6 @@ class Funcionario(Usuario):
         
     def setCargo(self,cargo):
         lista_cargos = ["Bibliotecário", "Atendente", "Gerente", "Administrador", "Estagiário", "Segurança"]
-        if not cargo.isalpha():
-            raise ValueError("tipo de dado invalido")
         tem_cargo = any(i == cargo for i in lista_cargos )
         if tem_cargo:
             self.__cargo = cargo

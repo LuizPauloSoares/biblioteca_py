@@ -1,7 +1,7 @@
 class Telefone:
     def __init__(self, tipo, telefone):
-        self.__tipo = tipo
-        self.__telefone = telefone
+        self.setTipo(tipo)
+        self.setTelefone(telefone)
 
     def getTipo(self):
         return self.__tipo
@@ -18,10 +18,18 @@ class Telefone:
             raise ValueError ("tipo de telefone invalido")
 
     def setTelefone(self, telefone):
-        if not telefone.isdigit():
+        tel_limpo = (
+            str(telefone)
+            .replace("(", "")
+            .replace(")", "")
+            .replace("-", "")
+            .replace(" ", "")
+            .strip()
+        )
+        if not tel_limpo.isdigit():
             raise ValueError("deve conter apenas numeros")
-        if self.getTipo() == "Fixo" and len(telefone) != 10:
+        if self.getTipo() == "Fixo" and len(tel_limpo) != 10:
             raise ValueError ("telefone fixo deve ter 10 digitos")
-        if self.getTipo() != "Fixo" and len(telefone) != 11:
+        if self.getTipo() != "Fixo" and len(tel_limpo) != 11:
             raise ValueError ("telefone  deve ter 11 digitos")
-        self.__telefone = telefone
+        self.__telefone = tel_limpo

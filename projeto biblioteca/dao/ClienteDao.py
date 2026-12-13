@@ -1,5 +1,6 @@
 from classes.Cliente import Cliente
 from conexao.Conexao import conexao
+from dao.viaCep import resolver_endereco
 
 class ClienteDAO:
 
@@ -286,6 +287,10 @@ class ClienteDAO:
 
     @staticmethod
     def cadastro_cliente(cliente, telefone, endereco):
+        endereco = resolver_endereco(endereco)
+        if endereco is None:
+            print("CEP nao encontrado ou invalido")
+            return None
 
         nome             = cliente.getNome_usuario()
         cpf              = cliente.getCpf()
