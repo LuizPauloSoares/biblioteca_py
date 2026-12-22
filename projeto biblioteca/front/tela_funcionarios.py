@@ -6,6 +6,12 @@ Sem integração com DAO nesta etapa.
 from PyQt5.QtWidgets import QWidget
 
 from front.componentes import criar_tela_padrao
+from front.integracao import (
+    buscar_funcionarios,
+    cadastrar_funcionario,
+    excluir_funcionario,
+    operar_funcionario,
+)
 from front.validacao import campos_dados_pessoais, campos_telefone, campos_endereco
 
 CARGOS = ["Bibliotecário", "Atendente", "Gerente", "Administrador", "Estagiário", "Segurança"]
@@ -38,11 +44,11 @@ def criar_tela_funcionarios() -> QWidget:
     operacoes = [
         (
             "Dar Aumento Salarial",
-            "Atualiza o salário de um funcionário pela matrícula",
-            "Validar Aumento",
+            "Soma um valor de aumento ao salário atual do funcionário",
+            "Aplicar Aumento",
             [
-                {"nome": "matricula", "rotulo": "Matrícula",    "placeholder": "Ex.: 101",     "regra": "id"},
-                {"nome": "salario",   "rotulo": "Novo Salário", "placeholder": "Ex.: 4800.00", "regra": "salario"},
+                {"nome": "matricula", "rotulo": "Matrícula",        "placeholder": "Ex.: 101",    "regra": "id"},
+                {"nome": "salario",   "rotulo": "Valor do Aumento", "placeholder": "Ex.: 450.00", "regra": "valor_positivo"},
             ],
         ),
         (
@@ -77,4 +83,8 @@ def criar_tela_funcionarios() -> QWidget:
         filtros=filtros,
         secoes_cadastro=secoes_cadastro,
         operacoes=operacoes,
+        ao_buscar=buscar_funcionarios,
+        ao_cadastrar=cadastrar_funcionario,
+        ao_excluir=excluir_funcionario,
+        ao_operar=operar_funcionario,
     )

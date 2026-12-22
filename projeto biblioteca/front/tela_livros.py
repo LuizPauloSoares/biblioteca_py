@@ -6,6 +6,12 @@ Sem integração com DAO nesta etapa.
 from PyQt5.QtWidgets import QWidget
 
 from front.componentes import criar_tela_padrao
+from front.integracao import (
+    buscar_livros,
+    cadastrar_livro,
+    excluir_livro,
+    operar_livro,
+)
 
 
 def criar_tela_livros() -> QWidget:
@@ -76,4 +82,8 @@ def criar_tela_livros() -> QWidget:
         filtros=filtros,
         secoes_cadastro=secoes_cadastro,
         operacoes=operacoes,
+        ao_buscar=buscar_livros,
+        ao_cadastrar=cadastrar_livro,
+        ao_excluir=excluir_livro,
+        ao_operar=operar_livro,
     )

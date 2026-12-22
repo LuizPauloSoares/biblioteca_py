@@ -7,7 +7,8 @@ formulários com feedback visual em tempo real e tabela estilizada.
 from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
     QLineEdit, QPushButton, QComboBox, QTableWidget, QTableWidgetItem,
-    QHeaderView, QFrame, QAbstractItemView, QStackedWidget, QScrollArea
+    QHeaderView, QFrame, QAbstractItemView, QStackedWidget, QScrollArea,
+    QMessageBox
 )
 from PyQt5.QtCore import Qt, QRegularExpression
 from PyQt5.QtGui import QRegularExpressionValidator
@@ -235,7 +236,7 @@ def criar_badge_status(texto: str) -> QWidget:
     return container
 
 
-def criar_acoes_linha(ao_editar=None) -> QWidget:
+def criar_acoes_linha(ao_editar=None, ao_excluir=None) -> QWidget:
     """Cria os botões visuais de Editar e Excluir para a coluna de ações."""
     container = QWidget()
     container.setStyleSheet("background: transparent;")
@@ -286,10 +287,63 @@ def criar_acoes_linha(ao_editar=None) -> QWidget:
     btn_excluir.setFixedSize(28, 28)
     btn_excluir.setCursor(Qt.PointingHandCursor)
     btn_excluir.setStyleSheet(estilo_excluir)
+    if ao_excluir is not None:
+        btn_excluir.clicked.connect(ao_excluir)
 
     layout.addWidget(btn_editar)
     layout.addWidget(btn_excluir)
     return container
+
+
+def _preencher_linhas_tabela(
+    tabela: QTableWidget,
+    colunas: list,
+    dados: list,
+    coluna_status: int = None,
+    ao_editar_linha=None,
+    ao_excluir_linha=None,
+) -> None:
+    """Preenche as linhas de um QTableWidget existente com os dados recebidos."""
+    tabela.setRowCount(len(dados))
+    tem_coluna_acoes = colunas and colunas[-1].strip().lower() == "ações"
+
+    for row_idx, linha in enumerate(dados):
+        tabela.setRowHeight(row_idx, 48)
+        for col_idx, valor in enumerate(linha):
+            if coluna_status is not None and col_idx == coluna_status:
+                item_oculto = QTableWidgetItem("")
+                item_oculto.setData(Qt.UserRole, str(valor))
+                tabela.setItem(row_idx, col_idx, item_oculto)
+                tabela.setCellWidget(row_idx, col_idx, criar_badge_status(str(valor)))
+            else:
+                item = QTableWidgetItem(str(valor))
+                item.setTextAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+                tabela.setItem(row_idx, col_idx, item)
+
+        if tem_coluna_acoes:
+            cb_edit = (lambda _c=False, r=row_idx: ao_editar_linha(r)) if ao_editar_linha else None
+            cb_del = (lambda _c=False, r=row_idx: ao_excluir_linha(r)) if ao_excluir_linha else None
+            tabela.setCellWidget(row_idx, len(colunas) - 1, criar_acoes_linha(cb_edit, cb_del))
+
+
+def repopular_tabela(
+    tabela: QTableWidget,
+    colunas: list,
+    dados: list,
+    coluna_status: int = None,
+    ao_editar_linha=None,
+    ao_excluir_linha=None,
+) -> None:
+    """Limpa e repovoa a tabela com novas linhas vindas da DAO."""
+    tabela.setRowCount(0)
+    _preencher_linhas_tabela(
+        tabela,
+        colunas,
+        dados,
+        coluna_status=coluna_status,
+        ao_editar_linha=ao_editar_linha,
+        ao_excluir_linha=ao_excluir_linha,
+    )
 
 
 def criar_tabela(
@@ -297,9 +351,10 @@ def criar_tabela(
     dados: list,
     coluna_status: int = None,
     ao_editar_linha=None,
+    ao_excluir_linha=None,
 ) -> QTableWidget:
-    """Constrói e preenche um QTableWidget estilizado com dados fixos."""
-    tabela = QTableWidget(len(dados), len(colunas))
+    """Constrói e preenche um QTableWidget estilizado."""
+    tabela = QTableWidget(0, len(colunas))
     tabela.setObjectName("tabela_dados")
     tabela.setHorizontalHeaderLabels(colunas)
     tabela.verticalHeader().setVisible(False)
@@ -335,23 +390,14 @@ def criar_tabela(
         else:
             header.setSectionResizeMode(col_idx, QHeaderView.Stretch)
 
-    for row_idx, linha in enumerate(dados):
-        tabela.setRowHeight(row_idx, 48)
-        for col_idx, valor in enumerate(linha):
-            if coluna_status is not None and col_idx == coluna_status:
-                item_oculto = QTableWidgetItem("")
-                item_oculto.setData(Qt.UserRole, str(valor))
-                tabela.setItem(row_idx, col_idx, item_oculto)
-                tabela.setCellWidget(row_idx, col_idx, criar_badge_status(str(valor)))
-            else:
-                item = QTableWidgetItem(str(valor))
-                item.setTextAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-                tabela.setItem(row_idx, col_idx, item)
-
-        if tem_coluna_acoes:
-            callback = (lambda _checked=False, r=row_idx: ao_editar_linha(r)) if ao_editar_linha else None
-            tabela.setCellWidget(row_idx, len(colunas) - 1, criar_acoes_linha(callback))
-
+    _preencher_linhas_tabela(
+        tabela,
+        colunas,
+        dados,
+        coluna_status=coluna_status,
+        ao_editar_linha=ao_editar_linha,
+        ao_excluir_linha=ao_excluir_linha,
+    )
     return tabela
 
 
@@ -430,7 +476,7 @@ def _criar_campo_validado(spec: dict) -> tuple:
         )
         layout.addWidget(lbl_msg)
 
-        def validar_combo(_forcar: bool = False):
+        def validar_combo(forcar: bool = False):
             return True
 
         return bloco, widget, validar_combo, lambda: widget.setCurrentIndex(0), None, lbl_msg
@@ -518,7 +564,13 @@ def _criar_banner_resultado() -> QLabel:
     return banner
 
 
-def _atualizar_banner(banner: QLabel, valido: bool, msg_ok: str, invalidos: int) -> None:
+def _atualizar_banner(
+    banner: QLabel,
+    valido: bool,
+    msg_ok: str,
+    invalidos: int = 0,
+    msg_erro: str = None,
+) -> None:
     """Exibe feedback visual verde ou vermelho no banner do card."""
     banner.setVisible(True)
     if valido:
@@ -529,15 +581,27 @@ def _atualizar_banner(banner: QLabel, valido: bool, msg_ok: str, invalidos: int)
             f"padding: 10px 14px; font-size: 12px; font-weight: bold;"
         )
     else:
-        banner.setText(
+        texto_erro = msg_erro or (
             f"✕ Existem {invalidos} campo(s) inválido(s). "
             "Corrija os itens destacados em vermelho."
         )
+        banner.setText(texto_erro)
         banner.setStyleSheet(
             f"background-color: {CORES['erro_bg']}; color: {CORES['erro_texto']}; "
             f"border: 1px solid {CORES['erro_borda']}; border-radius: 6px; "
             f"padding: 10px 14px; font-size: 12px; font-weight: bold;"
         )
+
+
+def _extrair_valores_form(mapa_campos: dict) -> dict:
+    """Coleta os valores atuais de QLineEdit e QComboBox do formulário."""
+    valores = {}
+    for nome, widget in mapa_campos.items():
+        if isinstance(widget, QLineEdit):
+            valores[nome] = widget.text().strip()
+        elif isinstance(widget, QComboBox):
+            valores[nome] = widget.currentText().strip()
+    return valores
 
 
 def _conectar_busca_cep(campo_cep: QLineEdit, btn_cep: QPushButton, lbl_msg: QLabel, mapa_campos: dict) -> None:
@@ -583,8 +647,13 @@ def _conectar_busca_cep(campo_cep: QLineEdit, btn_cep: QPushButton, lbl_msg: QLa
     btn_cep.clicked.connect(ao_buscar_cep)
 
 
-def _criar_aba_cadastro(secoes_cadastro: list, texto_botao: str) -> tuple:
-    """Constrói a aba de Cadastro com validação Regex em tempo real."""
+def _criar_aba_cadastro(
+    secoes_cadastro: list,
+    texto_botao: str,
+    ao_cadastrar=None,
+    ao_pos_cadastro=None,
+) -> tuple:
+    """Constrói a aba de Cadastro com validação em tempo real e callback opcional."""
     scroll = QScrollArea()
     scroll.setWidgetResizable(True)
 
@@ -660,12 +729,22 @@ def _criar_aba_cadastro(secoes_cadastro: list, texto_botao: str) -> tuple:
     def ao_validar():
         resultados = [fn(forcar=True) for fn in validadores]
         invalidos = resultados.count(False)
-        _atualizar_banner(
-            banner,
-            valido=(invalidos == 0),
-            msg_ok="✓ Todos os campos estão válidos! (prévia visual sem DAO)",
-            invalidos=invalidos,
-        )
+        if invalidos > 0:
+            _atualizar_banner(banner, False, "", invalidos=invalidos)
+            return
+
+        if ao_cadastrar is None:
+            _atualizar_banner(
+                banner,
+                True,
+                "✓ Todos os campos estão válidos! (prévia visual sem DAO)",
+            )
+            return
+
+        ok, msg = ao_cadastrar(_extrair_valores_form(mapa_campos))
+        _atualizar_banner(banner, ok, f"✓ {msg}", msg_erro=f"✕ {msg}")
+        if ok and ao_pos_cadastro is not None:
+            ao_pos_cadastro()
 
     def ao_limpar():
         for fn in limpadores:
@@ -679,8 +758,8 @@ def _criar_aba_cadastro(secoes_cadastro: list, texto_botao: str) -> tuple:
     return scroll, mapa_campos
 
 
-def _criar_aba_operacoes(operacoes: list) -> QScrollArea:
-    """Constrói a aba de Operações da seção com mini-formulários validados por Regex."""
+def _criar_aba_operacoes(operacoes: list, ao_operar=None, ao_pos_operacao=None) -> QScrollArea:
+    """Constrói a aba de Operações da seção com mini-formulários validados."""
     scroll = QScrollArea()
     scroll.setWidgetResizable(True)
 
@@ -727,28 +806,40 @@ def _criar_aba_operacoes(operacoes: list) -> QScrollArea:
         grid.setHorizontalSpacing(14)
         grid.setVerticalSpacing(10)
         vals_op = []
+        mapa_op = {}
         for idx, spec in enumerate(campos):
-            bloco, _widget, fn_val, _fn_limp, _btn_cep, _lbl_msg = _criar_campo_validado(spec)
+            bloco, widget, fn_val, _fn_limp, _btn_cep, _lbl_msg = _criar_campo_validado(spec)
             grid.addWidget(bloco, idx // 2, idx % 2)
             vals_op.append(fn_val)
+            mapa_op[spec["nome"]] = widget
         layout_card.addLayout(grid)
 
         banner = _criar_banner_resultado()
         layout_card.addWidget(banner)
 
-        def criar_handler(lista_vals, banner_ref, nome_op):
+        def criar_handler(lista_vals, mapa_ref, banner_ref, nome_op):
             def _exec():
                 res = [f(forcar=True) for f in lista_vals]
                 inv = res.count(False)
-                _atualizar_banner(
-                    banner_ref,
-                    valido=(inv == 0),
-                    msg_ok=f"✓ Dados da operação '{nome_op}' validados! (sem DAO conectado)",
-                    invalidos=inv,
-                )
+                if inv > 0:
+                    _atualizar_banner(banner_ref, False, "", invalidos=inv)
+                    return
+
+                if ao_operar is None:
+                    _atualizar_banner(
+                        banner_ref,
+                        True,
+                        f"✓ Dados da operação '{nome_op}' validados! (sem DAO conectado)",
+                    )
+                    return
+
+                ok, msg = ao_operar(nome_op, _extrair_valores_form(mapa_ref))
+                _atualizar_banner(banner_ref, ok, f"✓ {msg}", msg_erro=f"✕ {msg}")
+                if ok and ao_pos_operacao is not None:
+                    ao_pos_operacao()
             return _exec
 
-        btn_exec.clicked.connect(criar_handler(vals_op, banner, titulo_op))
+        btn_exec.clicked.connect(criar_handler(vals_op, mapa_op, banner, titulo_op))
         layout_root.addWidget(card)
 
     layout_root.addStretch()
@@ -767,8 +858,12 @@ def criar_tela_padrao(
     filtros: list = None,
     secoes_cadastro: list = None,
     operacoes: list = None,
+    ao_buscar=None,
+    ao_cadastrar=None,
+    ao_excluir=None,
+    ao_operar=None,
 ) -> QWidget:
-    """Monta a tela completa com abas Consultar, Cadastrar (Regex) e Operações."""
+    """Monta a tela completa com abas Consultar, Novo Cadastro e Operações."""
     tela = QWidget()
 
     layout = QVBoxLayout(tela)
@@ -829,6 +924,9 @@ def criar_tela_padrao(
     )
     layout_consulta.addWidget(card_busca)
 
+    banner_consulta = _criar_banner_resultado()
+    layout_consulta.addWidget(banner_consulta)
+
     card_tabela = QFrame()
     card_tabela.setObjectName("card_tabela")
     layout_card = QVBoxLayout(card_tabela)
@@ -836,6 +934,20 @@ def criar_tela_padrao(
     layout_card.setSpacing(0)
 
     mapa_campos_cadastro = {}
+    total_registros = len(dados)
+
+    def atualizar_contadores(visiveis: int):
+        sufixo = "registro" if total_registros == 1 else "registros"
+        if visiveis == total_registros:
+            lbl_contador.setText(f"{total_registros} {sufixo}")
+            lbl_resumo.setText(f"Exibindo {total_registros} de {total_registros} {sufixo}")
+        else:
+            lbl_contador.setText(f"{visiveis} de {total_registros}")
+            lbl_resumo.setText(f"Exibindo {visiveis} de {total_registros} {sufixo} filtrados")
+
+        sem_resultados = visiveis == 0
+        tabela.setVisible(not sem_resultados)
+        lbl_vazio.setVisible(sem_resultados)
 
     def ao_editar_linha(row_idx: int):
         if not secoes_cadastro:
@@ -853,11 +965,37 @@ def criar_tela_padrao(
                         widget.setText(valor)
         trocar_aba(1)
 
+    def ao_excluir_linha(row_idx: int):
+        if ao_excluir is None:
+            return
+        item_id = tabela.item(row_idx, 0)
+        if not item_id:
+            return
+        id_reg = item_id.text().strip()
+        linha_vals = [
+            (tabela.item(row_idx, c).text() if tabela.item(row_idx, c) else "")
+            for c in range(len(colunas) - 1)
+        ]
+        resposta = QMessageBox.question(
+            tela,
+            f"Excluir {titulo}",
+            f"Deseja realmente excluir o registro ID {id_reg}?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if resposta != QMessageBox.Yes:
+            return
+        ok, msg = ao_excluir(id_reg, linha_vals)
+        _atualizar_banner(banner_consulta, ok, f"✓ {msg}", msg_erro=f"✕ {msg}")
+        if ok:
+            executar_busca()
+
     tabela = criar_tabela(
         colunas=colunas,
         dados=dados,
         coluna_status=coluna_status,
         ao_editar_linha=ao_editar_linha,
+        ao_excluir_linha=ao_excluir_linha,
     )
     layout_card.addWidget(tabela, 1)
 
@@ -882,7 +1020,12 @@ def criar_tela_padrao(
     lbl_resumo = QLabel("")
     lbl_resumo.setStyleSheet(f"color: {CORES['texto_suave']}; font-size: 12px; border: none;")
 
-    lbl_modo = QLabel("Pré-visualização visual · sem DAO conectado")
+    texto_modo = (
+        "Conectado à DAO · clique em Buscar para consultar o banco"
+        if ao_buscar is not None
+        else "Pré-visualização visual · sem DAO conectado"
+    )
+    lbl_modo = QLabel(texto_modo)
     lbl_modo.setStyleSheet(
         f"color: {CORES['texto_suave']}; font-size: 11px; font-style: italic; border: none;"
     )
@@ -895,33 +1038,55 @@ def criar_tela_padrao(
     layout_consulta.addWidget(card_tabela, 1)
     pilha_abas.addWidget(aba_consulta)
 
-    # ── Aba 1: Cadastro (Regex) ───────────────────────
+    def executar_busca():
+        nonlocal total_registros
+        criterio = combo_filtro.currentText() if combo_filtro else "Todos"
+        termo = campo_busca.text()
+        atualizar_regex_busca()
+
+        if ao_buscar is None:
+            visiveis = filtrar_tabela(tabela, termo, criterio)
+            atualizar_contadores(visiveis)
+            return
+
+        ok, novas_linhas, msg_erro = ao_buscar(criterio, termo)
+        if not ok:
+            _atualizar_banner(banner_consulta, False, "", msg_erro=f"✕ {msg_erro}")
+            return
+
+        banner_consulta.setVisible(False)
+        repopular_tabela(
+            tabela,
+            colunas,
+            novas_linhas,
+            coluna_status=coluna_status,
+            ao_editar_linha=ao_editar_linha,
+            ao_excluir_linha=ao_excluir_linha,
+        )
+        total_registros = len(novas_linhas)
+        atualizar_contadores(total_registros)
+
+    # ── Aba 1: Cadastro ───────────────────────────────
     if secoes_cadastro:
-        aba_cadastro, mapa_campos_cadastro = _criar_aba_cadastro(secoes_cadastro, texto_botao_novo)
+        aba_cadastro, mapa_campos_cadastro = _criar_aba_cadastro(
+            secoes_cadastro,
+            texto_botao_novo,
+            ao_cadastrar=ao_cadastrar,
+            ao_pos_cadastro=(executar_busca if ao_buscar else None),
+        )
         pilha_abas.addWidget(aba_cadastro)
         btn_novo.clicked.connect(lambda: trocar_aba(1))
 
     # ── Aba 2: Operações ──────────────────────────────
     if operacoes:
-        aba_operacoes = _criar_aba_operacoes(operacoes)
+        aba_operacoes = _criar_aba_operacoes(
+            operacoes,
+            ao_operar=ao_operar,
+            ao_pos_operacao=(executar_busca if ao_buscar else None),
+        )
         pilha_abas.addWidget(aba_operacoes)
 
     layout.addWidget(pilha_abas, 1)
-
-    total_registros = len(dados)
-
-    def atualizar_contadores(visiveis: int):
-        sufixo = "registro" if total_registros == 1 else "registros"
-        if visiveis == total_registros:
-            lbl_contador.setText(f"{total_registros} {sufixo}")
-            lbl_resumo.setText(f"Exibindo {total_registros} de {total_registros} {sufixo}")
-        else:
-            lbl_contador.setText(f"{visiveis} de {total_registros}")
-            lbl_resumo.setText(f"Exibindo {visiveis} de {total_registros} {sufixo} filtrados")
-
-        sem_resultados = visiveis == 0
-        tabela.setVisible(not sem_resultados)
-        lbl_vazio.setVisible(sem_resultados)
 
     def atualizar_regex_busca():
         criterio = combo_filtro.currentText() if combo_filtro else "Todos"
@@ -961,7 +1126,7 @@ def criar_tela_padrao(
                 f"color: {CORES['erro_texto']}; font-size: 11px; font-weight: bold; border: none; padding-left: 2px;"
             )
 
-    def aplicar_filtro():
+    def aplicar_filtro_local():
         criterio = combo_filtro.currentText() if combo_filtro else None
         atualizar_regex_busca()
         visiveis = filtrar_tabela(tabela, campo_busca.text(), criterio)
@@ -971,22 +1136,26 @@ def criar_tela_padrao(
         campo_busca.clear()
         if combo_filtro:
             combo_filtro.setCurrentIndex(0)
-        aplicar_filtro()
+        banner_consulta.setVisible(False)
+        if ao_buscar is not None:
+            executar_busca()
+        else:
+            aplicar_filtro_local()
 
     def ao_mudar_filtro(texto_filtro: str):
         if texto_filtro.strip().lower() == "todos":
             campo_busca.setPlaceholderText("Digite para buscar na lista...")
         else:
             campo_busca.setPlaceholderText(f"Buscar por {texto_filtro}...")
-        aplicar_filtro()
+        aplicar_filtro_local()
 
     if combo_filtro:
         combo_filtro.currentTextChanged.connect(ao_mudar_filtro)
         ao_mudar_filtro(combo_filtro.currentText())
 
-    campo_busca.textChanged.connect(lambda _texto: aplicar_filtro())
-    campo_busca.returnPressed.connect(aplicar_filtro)
-    btn_buscar.clicked.connect(aplicar_filtro)
+    campo_busca.textChanged.connect(lambda _texto: aplicar_filtro_local())
+    campo_busca.returnPressed.connect(executar_busca)
+    btn_buscar.clicked.connect(executar_busca)
     btn_limpar.clicked.connect(limpar_filtro)
 
     atualizar_contadores(total_registros)

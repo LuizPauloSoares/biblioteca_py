@@ -6,6 +6,12 @@ Sem integração com DAO nesta etapa.
 from PyQt5.QtWidgets import QWidget
 
 from front.componentes import criar_tela_padrao
+from front.integracao import (
+    buscar_enderecos,
+    cadastrar_endereco,
+    excluir_endereco,
+    operar_endereco,
+)
 from front.validacao import campos_endereco
 
 
@@ -22,7 +28,11 @@ def criar_tela_enderecos() -> QWidget:
     filtros = ["CEP", "Logradouro", "Bairro", "Cidade", "UF", "ID do Usuário"]
 
     secoes_cadastro = [
-        ("Dados do Endereço", campos_endereco(incluir_residencia=False)),
+        (
+            "Dados do Endereço",
+            [{"nome": "id_usuario", "rotulo": "ID do Usuário", "placeholder": "Ex.: 1", "regra": "id"}]
+            + campos_endereco(incluir_residencia=False),
+        ),
     ]
 
     operacoes = [
@@ -51,4 +61,8 @@ def criar_tela_enderecos() -> QWidget:
         filtros=filtros,
         secoes_cadastro=secoes_cadastro,
         operacoes=operacoes,
+        ao_buscar=buscar_enderecos,
+        ao_cadastrar=cadastrar_endereco,
+        ao_excluir=excluir_endereco,
+        ao_operar=operar_endereco,
     )

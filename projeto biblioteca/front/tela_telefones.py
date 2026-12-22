@@ -6,6 +6,12 @@ Sem integração com DAO nesta etapa.
 from PyQt5.QtWidgets import QWidget
 
 from front.componentes import criar_tela_padrao
+from front.integracao import (
+    buscar_telefones,
+    cadastrar_telefone,
+    excluir_telefone,
+    operar_telefone,
+)
 from front.validacao import campos_telefone
 
 
@@ -58,4 +64,8 @@ def criar_tela_telefones() -> QWidget:
         filtros=filtros,
         secoes_cadastro=secoes_cadastro,
         operacoes=operacoes,
+        ao_buscar=buscar_telefones,
+        ao_cadastrar=cadastrar_telefone,
+        ao_excluir=excluir_telefone,
+        ao_operar=operar_telefone,
     )

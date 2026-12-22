@@ -43,6 +43,10 @@ REGRAS_REGEX = {
         r"^\d+([.,]\d{1,2})?$",
         "Salário inválido: informe valor a partir de 900.00.",
     ),
+    "valor_positivo": (
+        r"^\d+([.,]\d{1,2})?$",
+        "Valor inválido: informe um número positivo maior que zero.",
+    ),
     "titulo": (
         r"^\S.*$",
         "O título do livro não pode ficar em branco.",
@@ -119,6 +123,7 @@ VALIDADORES_DIGITACAO = {
     "numero_residencia": r"^[A-Za-z0-9\s]*$",
     "complemento":       r"^[A-Za-zÀ-ÖØ-öø-ÿ0-9\s]*$",
     "salario":           r"^\d*([.,]\d{0,2})?$",
+    "valor_positivo":    r"^\d*([.,]\d{0,2})?$",
     "autor":             r"^[^0-9@#$%]*$",
     "editora":           r"^[A-Za-zÀ-ÖØ-öø-ÿ0-9\s]*$",
     "genero":            r"^[A-Za-zÀ-ÖØ-öø-ÿ\s]*$",
@@ -160,6 +165,10 @@ def validar_valor_regex(regra: str, texto: str, obrigatorio: bool = True) -> tup
         numero = float(valor.replace(",", "."))
         if numero < 900.0:
             return False, "Salário mínimo permitido é R$ 900,00."
+    elif regra == "valor_positivo":
+        numero = float(valor.replace(",", "."))
+        if numero <= 0:
+            return False, "Informe um valor maior que zero."
 
     return True, "✓ Formato válido"
 
