@@ -7,15 +7,15 @@ Aplicação desktop em **Python + PyQt5 + SQL Server** para gerenciar clientes, 
 ## 🖼️ Screenshots
 
 ### Consulta de livros
-![Tela de consulta de livros](docs/screenshots/01-consulta-livros.jpeg)
+![Tela de consulta de livros](01-consulta-livros.jpeg)
 Lista o acervo com filtro, status de disponibilidade e ações de editar e excluir.
 
 ### Cadastro de cliente
-![Formulário de cadastro de cliente](docs/screenshots/02-cadastro-cliente.jpeg)
+![Formulário de cadastro de cliente](02-cadastro-cliente.jpeg)
 Formulário com validação Regex em tempo real para dados pessoais e telefone.
 
 ### Operações com livros
-![Operações de empréstimo, devolução e estoque](docs/screenshots/03-operacoes-livros.jpeg)
+![Operações de empréstimo, devolução e estoque](03-operacoes-livros.jpeg)
 Empréstimo, devolução e atualização de estoque.
 
 ## ⚙️ O que o sistema faz
@@ -68,6 +68,7 @@ conexao/    → conexão com o SQL Server
    ```bash
    git clone https://github.com/LuizPauloSoares/biblioteca_py.git
    cd biblioteca_py
+   cd "projeto biblioteca"
    ```
 2. Instale as dependências:
    ```bash
@@ -101,14 +102,11 @@ Em desenvolvimento. Banco, DAOs e interface estão integrados.
 
 ## 📄 Licença
 
-Projeto de uso educacional.
+Licença MIT.
 
 ## 👤 Autor e créditos
 
 **Luiz Paulo Soares**: back-end e banco de dados.
 Front-end e validações Regex desenvolvidos com apoio do **Antigravity** (IA).
 
-- 📧 E-mail: _adicionar_
-- 💼 LinkedIn: _adicionar_
-- 📸 Instagram: _adicionar_
 - 🐙 GitHub: [LuizPauloSoares](https://github.com/LuizPauloSoares)
