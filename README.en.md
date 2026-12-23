@@ -7,15 +7,15 @@ A desktop application built with **Python + PyQt5 + SQL Server** to manage custo
 ## 🖼️ Screenshots
 
 ### Book search
-![Book search screen](docs/screenshots/01-consulta-livros.jpeg)
+![Book search screen](01-consulta-livros.jpeg)
 Lists the collection with filters, availability status, and edit and delete actions.
 
 ### Customer registration
-![Customer registration form](docs/screenshots/02-cadastro-cliente.jpeg)
+![Customer registration form](02-cadastro-cliente.jpeg)
 Form with real-time Regex validation for personal and phone data.
 
 ### Book operations
-![Loan, return and stock operations](docs/screenshots/03-operacoes-livros.jpeg)
+![Loan, return and stock operations](03-operacoes-livros.jpeg)
 Loans, returns and stock updates.
 
 ## ⚙️ Features
@@ -68,6 +68,7 @@ conexao/    → SQL Server connection
    ```bash
    git clone https://github.com/LuizPauloSoares/biblioteca_py.git
    cd biblioteca_py
+   cd "projeto biblioteca"
    ```
 2. Install the dependencies:
    ```bash
@@ -101,14 +102,11 @@ In development. Database, DAOs and UI are integrated.
 
 ## 📄 License
 
-Educational project.
+MIT License.
 
 ## 👤 Author and credits
 
 **Luiz Paulo Soares**: back end and database.
 Front end and Regex validation developed with help from **Antigravity** (AI).
 
-- 📧 E-mail: _add_
-- 💼 LinkedIn: _add_
-- 📸 Instagram: _add_
 - 🐙 GitHub: [LuizPauloSoares](https://github.com/LuizPauloSoares)
