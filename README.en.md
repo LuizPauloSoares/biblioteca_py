@@ -1,146 +1,114 @@
-# 📚 Library System — bancoPython
+# 📚 Library Management System
 
-[🇧🇷 Português](README.md) | [🇺🇸 English](README.en.md)
+[🇧🇷 Português](README.md) | **🇺🇸 English**
 
-Library management system built with **Python**, with persistence in **SQL Server** through *stored procedures* and a graphical interface in **PyQt5**.
+A desktop application built with **Python + PyQt5 + SQL Server** to manage customers, employees, books, addresses, phone numbers and loans. The interface is in Portuguese.
 
----
+## 🖼️ Screenshots
+
+### Book search
+![Book search screen](docs/screenshots/01-consulta-livros.jpeg)
+Lists the collection with filters, availability status, and edit and delete actions.
+
+### Customer registration
+![Customer registration form](docs/screenshots/02-cadastro-cliente.jpeg)
+Form with real-time Regex validation for personal and phone data.
+
+### Book operations
+![Loan, return and stock operations](docs/screenshots/03-operacoes-livros.jpeg)
+Loans, returns and stock updates.
+
+## ⚙️ Features
+
+- Create, search and delete customers, employees, books and phone numbers
+- Update and deactivate addresses, with automatic postal code lookup (ViaCEP)
+- Record loans (7-day period) and returns
+- Manage customer status, employee raises and promotions
 
 ## 🧩 How it works
 
-The system manages a library's **customers**, **employees**, **books**, **addresses**, **phone numbers** and **loans/returns**.
+`UI (front/) → integracao.py → DAOs (pyodbc) → SQL Server`
 
-- All critical business logic (validations, registration, deletion, loans/returns) lives in the SQL Server **stored procedures**.
-- Python talks to the database through **pyodbc**, calling the procedures via **DAO** classes.
-- The domain classes (`Usuario`, `Cliente`, `Funcionario`, `Livro`, `Endereco`, `Telefone`) validate data on the application side (getters/setters with rules).
-- The graphical interface (PyQt5) organizes features in a side menu by section (Customers, Employees, Books, Addresses, Phones).
-- Database triggers handle automatic side effects, such as:
-  - Deactivating the address when a customer/employee is deleted.
-  - Updating a book's number of copies when it is borrowed/returned.
-  - Marking a loan as `atrasado` (late) or `devolvido` (returned) according to the return date.
-
----
+- Domain classes validate registration data
+- Stored procedures hold much of the business logic
+- Triggers update stock, mark loans as returned or late, and handle deletions
 
 ## 🛠️ Technologies
 
-- **Python 3**
-- **PyQt5** (graphical interface)
-- **SQL Server** (relational database)
-- **pyodbc** (Python ↔ SQL Server connection)
-- **requests** (ZIP code lookup via the ViaCEP API)
-- **Object-Oriented Programming** (inheritance with the abstract class `Usuario`)
-
----
+Python 3 · PyQt5 · SQL Server · pyodbc · requests · ViaCEP API · Regex · OOP
 
 ## 🗄️ Data structure
 
-Main tables of the `bancoPython` database:
-
-| Table | Description |
+| Table | Contents |
 |---|---|
-| `tbl_uf` | Federative units (UF/state) |
-| `tbl_cidade` | Cities, linked to a UF |
-| `tbl_endereco` | Addresses, linked to a city |
-| `tbl_usuario` | Base user data (name, CPF, email, password, birth date, address) |
-| `tbl_cliente` | User specialization as a customer |
-| `tbl_funcionario` | User specialization as an employee (role, salary) |
-| `tbl_telefone` | Phone numbers linked to a user |
+| `tbl_uf` / `tbl_cidade` / `tbl_endereco` | State, city, address |
+| `tbl_usuario` | Data shared by customers and employees |
+| `tbl_cliente` / `tbl_funcionario` | User specializations |
+| `tbl_telefone` | User phone numbers |
 | `tbl_livro` | Book collection |
-| `tbl_emprestimo` | Loans, linking book + customer + employee |
-
-**Python code layers:**
+| `tbl_emprestimo` | Book + customer + employee |
 
 ```
-classes/      → Usuario (abstract), Cliente, Funcionario, Livro, Endereco, Telefone
-dao/          → ClienteDAO, FuncionarioDAO, LivroDAO, EnderecoDAO, TelefoneDAO
-conexao/      → Conexao (pyodbc)
-gui/          → PyQt5 interface (side menu + pages per section)
+Main.py     → entry point
+front/      → screens, components, style, validation
+classes/    → entities
+dao/        → database access and ViaCEP
+conexao/    → SQL Server connection
 ```
 
----
-
-## ✅ Prerequisites
+## ✅ Requirements
 
 - Python 3.10+
-- SQL Server (local or an accessible instance)
-- ODBC driver for SQL Server installed
-- Python libraries:
-  ```
-  pip install pyodbc PyQt5 requests
-  ```
+- SQL Server
+- `SQL Server` ODBC driver (included with Windows)
 
----
+## 🚀 Installation
 
-## ⚙️ Installation and setup
-
-1. **Clone the project**
+1. Clone the project:
+   ```bash
+   git clone https://github.com/LuizPauloSoares/biblioteca_py.git
+   cd biblioteca_py
    ```
-   git clone https://github.com/LuizPauloSoares/REPOSITORY-NAME.git
-   cd REPOSITORY-NAME
+2. Install the dependencies:
+   ```bash
+   pip install PyQt5 pyodbc requests
    ```
-
-2. **Create the database**
-   - Run the table creation script (`CREATE DATABASE bancoPython` + `CREATE TABLE`).
-   - Run the script that inserts the UFs.
-   - Run the *stored procedure* scripts (address, customer, employee, book/loan, phone).
-
-3. **Configure the connection**
-   - Edit `conexao/Conexao.py` and set `Server`, `Database`, `UID` and `PWD` for your environment.
-
-4. **Install the Python dependencies**
-   ```
-   pip install -r requirements.txt
+3. In SQL Server, run `SQLQuery1.sql` (database, tables and states), then the `procedures*.sql` scripts.
+   > ⚠️ The scripts contain test `EXEC` commands, including updates and deletions. Remove or skip them.
+4. Set `Server` and `Database` in `conexao/Conexao.py`. Defaults: `(local)`, `bancoPython` and Windows authentication.
+5. Run:
+   ```bash
+   python Main.py
    ```
 
-5. **Run the interface**
-   ```
-   python main.py
-   ```
+## 💡 Usage example
 
----
+1. In **Livros → Novo Cadastro**, register a book.
+2. In **Livros → Operações da Seção**, enter the book ID, customer ID and employee number.
+3. In **Consultar e Buscar**, check the updated quantity.
 
-## 💡 Usage examples
+## 🚧 Status
 
-- Register a customer with personal data, address and phone (via `ClienteDAO.cadastro_cliente`).
-- Lend a book to a customer, linking the responsible employee (via `LivroDAO.emprestar_livro`).
-- Search addresses by ZIP code (CEP), neighborhood, street, UF or city.
-- Automatically block a customer with 4 or more overdue loans.
+In development. Database, DAOs and UI are integrated.
 
----
+## 🗺️ Roadmap
 
-## 📌 Project status
-
-🚧 **In development**
-
-- Database layer (tables, procedures, triggers): ✅ done
-- DAO layer (Python ↔ database): ✅ done
-- Domain classes with validation: ✅ done
-- Graphical interface (PyQt5): 🚧 front-end ready, **integration with the DAOs still pending**
-- ViaCEP API integration (`verCep`): ⚠️ contains a syntax error to fix
-
----
-
-## 🗺️ Roadmap / next steps
-
-- [ ] Connect the interface's "Executar" (Run) buttons to the respective DAOs
-- [ ] Fix the `resposta.get("estado":"")` call in `verCep` (invalid syntax)
-- [ ] Add registration screens (forms) to the GUI
-- [ ] Standardize handling of errors returned by the procedures
-- [ ] Add automated tests
-
----
+- [ ] Hash stored passwords
+- [ ] Show registration procedure errors in the UI
+- [ ] Fix the ID used when changing e-mail and password
+- [ ] Make "New Quantity" replace the stock (it currently adds to it)
+- [ ] Add `requirements.txt` and automated tests
 
 ## 📄 License
 
-Academic project — educational use.
+Educational project.
 
----
+## 👤 Author and credits
 
-## 👤 Author
+**Luiz Paulo Soares**: back end and database.
+Front end and Regex validation developed with help from **Antigravity** (AI).
 
-**Luiz Paulo Soares**
-
-- 📧 Email: [luizdayspring@gmail.com](mailto:luizdayspring@gmail.com)
-- 💼 LinkedIn: [luiz-paulo-soares](https://www.linkedin.com/in/luiz-paulo-soares/)
+- 📧 E-mail: _add_
+- 💼 LinkedIn: _add_
+- 📸 Instagram: _add_
 - 🐙 GitHub: [LuizPauloSoares](https://github.com/LuizPauloSoares)
-- 📸 Instagram: [@lu1z_st](https://instagram.com/lu1z_st)
