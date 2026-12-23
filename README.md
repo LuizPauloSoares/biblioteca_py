@@ -1,144 +1,114 @@
-# 📚 Sistema de Biblioteca — bancoPython
+# 📚 Sistema de Gestão de Biblioteca
 
-Sistema de gerenciamento de biblioteca desenvolvido em **Python**, com persistência em **SQL Server** via *stored procedures* e interface gráfica em **PyQt5**.
+**🇧🇷 Português** | [🇺🇸 English](README.en.md)
 
----
+Aplicação desktop em **Python + PyQt5 + SQL Server** para gerenciar clientes, funcionários, livros, endereços, telefones e empréstimos.
 
-## 🧩 Como o sistema funciona
+## 🖼️ Screenshots
 
-O sistema permite gerenciar **clientes**, **funcionários**, **livros**, **endereços**, **telefones** e **empréstimos/devoluções** de uma biblioteca.
+### Consulta de livros
+![Tela de consulta de livros](docs/screenshots/01-consulta-livros.jpeg)
+Lista o acervo com filtro, status de disponibilidade e ações de editar e excluir.
 
-- Toda a regra de negócio crítica (validações, cadastro, exclusão, empréstimo/devolução) vive nas **stored procedures** do SQL Server.
-- O Python se comunica com o banco via **pyodbc**, chamando as procedures através das classes **DAO**.
-- As classes de domínio (`Usuario`, `Cliente`, `Funcionario`, `Livro`, `Endereco`, `Telefone`) fazem a validação dos dados no lado da aplicação (getters/setters com regras).
-- A interface gráfica (PyQt5) organiza as funcionalidades em um menu lateral por seção (Clientes, Funcionários, Livros, Endereços, Telefones).
-- Triggers no banco cuidam de efeitos colaterais automáticos, como:
-  - Desativar endereço ao excluir um cliente/funcionário.
-  - Atualizar a quantidade de exemplares de um livro ao emprestar/devolver.
-  - Marcar empréstimo como `atrasado` ou `devolvido` conforme a data de devolução.
+### Cadastro de cliente
+![Formulário de cadastro de cliente](docs/screenshots/02-cadastro-cliente.jpeg)
+Formulário com validação Regex em tempo real para dados pessoais e telefone.
 
----
+### Operações com livros
+![Operações de empréstimo, devolução e estoque](docs/screenshots/03-operacoes-livros.jpeg)
+Empréstimo, devolução e atualização de estoque.
 
-## 🛠️ Tecnologias utilizadas
+## ⚙️ O que o sistema faz
 
-- **Python 3**
-- **PyQt5** (interface gráfica)
-- **SQL Server** (banco de dados relacional)
-- **pyodbc** (conexão Python ↔ SQL Server)
-- **requests** (consulta de CEP via API ViaCEP)
-- **Programação Orientada a Objetos** (herança com classe abstrata `Usuario`)
+- Cadastra, consulta e exclui clientes, funcionários, livros e telefones
+- Atualiza e inativa endereços, com busca automática por CEP (ViaCEP)
+- Registra empréstimos (prazo de 7 dias) e devoluções
+- Controla status de clientes, além de aumento e promoção de funcionários
 
----
+## 🧩 Como funciona
+
+`Interface (front/) → integracao.py → DAOs (pyodbc) → SQL Server`
+
+- As classes de domínio validam os dados de cadastro
+- Stored procedures concentram boa parte das regras de negócio
+- Triggers atualizam o estoque, marcam o empréstimo como `devolvido` ou `atrasado` e tratam exclusões
+
+## 🛠️ Tecnologias
+
+Python 3 · PyQt5 · SQL Server · pyodbc · requests · API ViaCEP · Regex · POO
 
 ## 🗄️ Estrutura de dados
 
-Principais tabelas do banco `bancoPython`:
-
-| Tabela | Descrição |
+| Tabela | Conteúdo |
 |---|---|
-| `tbl_uf` | Unidades federativas (UF/estado) |
-| `tbl_cidade` | Cidades, vinculadas a uma UF |
-| `tbl_endereco` | Endereços, vinculados a uma cidade |
-| `tbl_usuario` | Dados base do usuário (nome, CPF, e-mail, senha, nascimento, endereço) |
-| `tbl_cliente` | Especialização de usuário como cliente |
-| `tbl_funcionario` | Especialização de usuário como funcionário (cargo, salário) |
-| `tbl_telefone` | Telefones vinculados a um usuário |
-| `tbl_livro` | Acervo de livros |
-| `tbl_emprestimo` | Empréstimos, ligando livro + cliente + funcionário |
-
-**Camadas do código Python:**
+| `tbl_uf` / `tbl_cidade` / `tbl_endereco` | Localização |
+| `tbl_usuario` | Dados comuns de clientes e funcionários |
+| `tbl_cliente` / `tbl_funcionario` | Especializações de usuário |
+| `tbl_telefone` | Telefones do usuário |
+| `tbl_livro` | Acervo |
+| `tbl_emprestimo` | Livro + cliente + funcionário |
 
 ```
-classes/      → Usuario (abstrata), Cliente, Funcionario, Livro, Endereco, Telefone
-dao/          → ClienteDAO, FuncionarioDAO, LivroDAO, EnderecoDAO, TelefoneDAO
-conexao/      → Conexao (pyodbc)
-gui/          → Interface PyQt5 (menu lateral + páginas por seção)
+Main.py     → ponto de entrada
+front/      → telas, componentes, estilo, validação
+classes/    → entidades
+dao/        → acesso ao banco e ViaCEP
+conexao/    → conexão com o SQL Server
 ```
-
----
 
 ## ✅ Pré-requisitos
 
 - Python 3.10+
-- SQL Server (local ou instância acessível)
-- Driver ODBC para SQL Server instalado
-- Bibliotecas Python:
-  ```
-  pip install pyodbc PyQt5 requests
-  ```
+- SQL Server
+- Driver ODBC `SQL Server` (padrão do Windows)
 
----
+## 🚀 Instalação
 
-## ⚙️ Instalação e configuração
-
-1. **Clonar o projeto**
+1. Clone o projeto:
+   ```bash
+   git clone https://github.com/LuizPauloSoares/biblioteca_py.git
+   cd biblioteca_py
    ```
-   git clone <url-do-repositorio>
-   cd sistema-biblioteca
+2. Instale as dependências:
+   ```bash
+   pip install PyQt5 pyodbc requests
    ```
-
-2. **Criar o banco de dados**
-   - Execute o script de criação das tabelas (`CREATE DATABASE bancoPython` + `CREATE TABLE`).
-   - Execute o script de inserção das UFs.
-   - Execute os scripts de *stored procedures* (endereço, cliente, funcionário, livro/empréstimo, telefone).
-
-3. **Configurar a conexão**
-   - Edite `conexao/Conexao.py` e ajuste `Server`, `Database`, `UID` e `PWD` conforme seu ambiente.
-
-4. **Instalar as dependências Python**
-   ```
-   pip install -r requirements.txt
+3. No SQL Server, execute `SQLQuery1.sql` (banco, tabelas e UFs) e depois os scripts `procedures*.sql`.
+   > ⚠️ Os scripts têm comandos `EXEC` de teste, inclusive de alteração e exclusão. Remova-os ou ignore-os ao executar.
+4. Ajuste `Server` e `Database` em `conexao/Conexao.py`. O padrão é `(local)`, `bancoPython` e login do Windows.
+5. Execute:
+   ```bash
+   python Main.py
    ```
 
-5. **Executar a interface**
-   ```
-   python main.py
-   ```
+## 💡 Exemplo de uso
 
----
+1. Em **Livros → Novo Cadastro**, cadastre um livro.
+2. Em **Livros → Operações da Seção**, informe o ID do livro, o ID do cliente e a matrícula do funcionário.
+3. Em **Consultar e Buscar**, confira a quantidade atualizada.
 
-## 💡 Exemplos de uso
+## 🚧 Status
 
-- Cadastrar um cliente informando dados pessoais, endereço e telefone (via `ClienteDAO.cadastro_cliente`).
-- Emprestar um livro para um cliente, vinculando o funcionário responsável (via `LivroDAO.emprestar_livro`).
-- Consultar endereços por CEP, bairro, logradouro, UF ou cidade.
-- Bloquear automaticamente um cliente com 4 ou mais empréstimos em atraso.
+Em desenvolvimento. Banco, DAOs e interface estão integrados.
 
----
+## 🗺️ Roadmap
 
-## 📌 Status do projeto
-
-🚧 **Em desenvolvimento**
-
-- Camada de banco de dados (tabelas, procedures, triggers): ✅ concluída
-- Camada DAO (Python ↔ banco): ✅ concluída
-- Classes de domínio com validação: ✅ concluídas
-- Interface gráfica (PyQt5): 🚧 front-end pronto, **integração com as DAOs ainda pendente**
-- Integração com API ViaCEP (`verCep`): ⚠️ contém erro de sintaxe a corrigir
-
----
-
-## 🗺️ Roadmap / próximos passos
-
-- [ ] Conectar os botões "Executar" da interface às respectivas DAOs
-- [ ] Corrigir chamada `resposta.get("estado":"")` em `verCep` (sintaxe inválida)
-- [ ] Adicionar telas de cadastro (formulários) na GUI
-- [ ] Padronizar tratamento de erros retornados pelas procedures
-- [ ] Adicionar testes automatizados
-
----
+- [ ] Armazenar senhas com hash
+- [ ] Exibir na interface os erros das procedures de cadastro
+- [ ] Corrigir o ID usado na troca de e-mail e senha
+- [ ] Fazer "Nova Quantidade" substituir o estoque (hoje soma)
+- [ ] Adicionar `requirements.txt` e testes automatizados
 
 ## 📄 Licença
 
-Projeto acadêmico — uso educacional.
+Projeto de uso educacional.
 
----
+## 👤 Autor e créditos
 
-## 👤 Autor
+**Luiz Paulo Soares**: back-end e banco de dados.
+Front-end e validações Regex desenvolvidos com apoio do **Antigravity** (IA).
 
-**Luiz**
-
-- 📧 E-mail: 
-- 💼 LinkedIn: 
-- 🐙 GitHub: 
-- 📸 Instagram:
+- 📧 E-mail: _adicionar_
+- 💼 LinkedIn: _adicionar_
+- 📸 Instagram: _adicionar_
+- 🐙 GitHub: [LuizPauloSoares](https://github.com/LuizPauloSoares)
